@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Dashboard - Safety Induction</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;}
+:root{--navy:#0f1e3d;--blue:#1a56db;--green:#059669;--red:#dc2626;--amber:#d97706;--surface:#f0f4ff;--border:#dde4f0;--text:#1e293b;--muted:#64748b;}
+body{font-family:'Inter',sans-serif;background:var(--surface);color:var(--text);min-height:100vh;}
+
+.nav{background:var(--navy);padding:0 16px;display:flex;align-items:center;justify-content:space-between;height:58px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.3);}
+.nav-brand{display:flex;align-items:center;gap:8px;color:white;}
+.nav-brand span.title{font-family:'Space Grotesk',sans-serif;font-size:16px;font-weight:700;}
+.nav-brand .badge{background:var(--blue);color:white;font-size:10px;font-weight:600;padding:2px 8px;border-radius:20px;}
+.menu-btn{background:transparent;border:none;color:white;font-size:24px;cursor:pointer;padding:6px 10px;line-height:1;}
+.nav-menu{position:absolute;top:58px;right:0;background:white;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.2);overflow:hidden;width:220px;z-index:200;border:1px solid var(--border);}
+.nav-menu-item{display:block;width:100%;text-align:left;background:transparent;border:none;padding:13px 18px;font-size:14px;font-weight:500;color:var(--text);cursor:pointer;transition:.15s;font-family:'Inter',sans-serif;}
+.nav-menu-item:hover,.nav-menu-item.active{background:#eff6ff;color:var(--blue);}
+.nav-menu-divider{border-top:1px solid var(--border);}
+
+#fbStatus{text-align:center;padding:8px;font-size:12px;font-weight:600;background:#fef3c7;color:#92400e;}
+
+.page{display:none;padding:16px;max-width:980px;margin:auto;}
+.page.active{display:block;}
+
+.card{background:white;border-radius:14px;box-shadow:0 2px 12px rgba(0,0,0,.07);overflow:hidden;margin-bottom:16px;}
+.card-header{background:var(--navy);color:white;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;}
+.card-header h2{font-family:'Space Grotesk',sans-serif;font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px;}
+.card-body{padding:18px;}
+
+.field{margin-bottom:14px;}
+.field label{display:block;font-size:11px;font-weight:600;color:var(--muted);margin-bottom:5px;letter-spacing:.4px;text-transform:uppercase;}
+.field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1.5px solid var(--border);border-radius:9px;font-size:14px;font-family:'Inter',sans-serif;color:var(--text);background:white;transition:.2s;}
+.field input:focus,.field select:focus,.field textarea:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(26,86,219,.1);}
+.field textarea{resize:vertical;min-height:70px;}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+.hidden{display:none!important;}
+.divider{border:none;border-top:1.5px solid var(--border);margin:16px 0;}
+.doc-block{background:#f8faff;border:1.5px solid #e0e7ff;border-radius:10px;padding:12px;margin-bottom:10px;}
+
+.stats-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-bottom:16px;}
+.stat-card{background:white;border-radius:12px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.06);border-left:4px solid var(--blue);}
+.stat-card.green{border-left-color:var(--green);}
+.stat-card.amber{border-left-color:var(--amber);}
+.stat-card.red{border-left-color:var(--red);}
+.stat-card.purple{border-left-color:#7c3aed;}
+.stat-card.orange{border-left-color:#ea580c;}
+.stat-val{font-size:28px;font-weight:700;font-family:'Space Grotesk',sans-serif;color:var(--navy);}
+.stat-label{font-size:11px;color:var(--muted);font-weight:500;margin-top:3px;}
+
+.table-wrap{overflow-x:auto;}
+table{width:100%;border-collapse:collapse;font-size:12px;}
+thead th{background:#f1f5fd;color:var(--muted);font-weight:600;padding:10px 12px;text-align:left;font-size:11px;text-transform:uppercase;white-space:nowrap;}
+tbody tr{border-bottom:1px solid var(--border);}
+tbody tr:hover{background:#f8faff;}
+tbody td{padding:9px 12px;vertical-align:middle;white-space:nowrap;}
+.pill{display:inline-block;padding:2px 9px;border-radius:20px;font-size:11px;font-weight:600;}
+.pill-yes{background:#d1fae5;color:#065f46;}
+.pill-no{background:#fee2e2;color:#991b1b;}
+.pill-blue{background:#e0e7ff;color:#3730a3;}
+.pill-amber{background:#fef3c7;color:#92400e;}
+.pill-orange{background:#ffedd5;color:#9a3412;}
+
+.filter-bar{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap;align-items:center;}
+.filter-bar input,.filter-bar select{padding:8px 11px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;font-family:'Inter',sans-serif;background:white;}
+.filter-bar input{flex:1;min-width:180px;}
+
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border:none;border-radius:9px;font-size:13px;font-weight:600;cursor:pointer;font-family:'Inter',sans-serif;transition:.2s;}
+.btn-primary{background:var(--blue);color:white;width:100%;}
+.btn-success{background:var(--green);color:white;}
+.btn-danger{background:var(--red);color:white;}
+.btn-outline{background:transparent;border:1.5px solid var(--border);color:var(--text);}
+.btn-light{background:rgba(255,255,255,.15);color:white;}
+.btn-sm{padding:5px 11px;font-size:11px;width:auto;}
+.btn-block{width:100%;}
+
+.report-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;}
+.report-item{background:#f8faff;border:1.5px solid #c7d7f8;border-radius:10px;padding:14px;}
+.report-item .name{font-weight:700;color:var(--navy);font-size:13px;margin-bottom:4px;}
+.report-item .count{font-size:24px;font-weight:700;color:var(--blue);font-family:'Space Grotesk',sans-serif;}
+.report-item .sub{font-size:10px;color:var(--muted);margin-top:2px;}
+
+.alert-list{display:flex;flex-direction:column;gap:8px;}
+.alert-item{background:#fff7ed;border:1.5px solid #fed7aa;border-radius:10px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;}
+.alert-item.expired{background:#fef2f2;border-color:#fecaca;}
+.alert-item .alert-info{flex:1;}
+.alert-item .alert-title{font-weight:700;font-size:13px;color:var(--navy);}
+.alert-item .alert-sub{font-size:11px;color:var(--muted);margin-top:2px;}
+.alert-badge{font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap;}
+.alert-badge.soon{background:#fef3c7;color:#92400e;}
+.alert-badge.expired{background:#fee2e2;color:#991b1b;}
+
+#toast{position:fixed;bottom:20px;left:16px;right:16px;max-width:340px;margin:auto;background:var(--navy);color:white;padding:12px 18px;border-radius:10px;font-size:13px;font-weight:500;box-shadow:0 8px 24px rgba(0,0,0,.25);z-index:9999;transform:translateY(80px);opacity:0;transition:.3s;text-align:center;}
+#toast.show{transform:translateY(0);opacity:1;}
+#toast.success{background:var(--green);}
+#toast.error{background:var(--red);}
+
+.spinner{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.4);border-top-color:white;border-radius:50%;animation:spin .7s linear infinite;}
+@keyframes spin{to{transform:rotate(360deg);}}
+.empty{text-align:center;padding:36px;color:var(--muted);}
+.empty .icon{font-size:40px;margin-bottom:8px;}
+
+/* CONFIG BOX */
+.config-box{background:#fffbeb;border:2px solid #fbbf24;border-radius:12px;padding:16px;margin:16px;font-size:13px;}
+.config-box h3{color:#92400e;font-size:14px;margin-bottom:10px;font-family:'Space Grotesk',sans-serif;}
+.config-box input{width:100%;padding:8px 10px;border:1.5px solid #fcd34d;border-radius:8px;font-size:13px;margin-bottom:8px;font-family:'Inter',sans-serif;}
+.config-box button{background:#d97706;color:white;border:none;padding:8px 16px;border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;width:100%;font-family:'Inter',sans-serif;}
+
+@media(max-width:500px){.row{grid-template-columns:1fr;}.stats-grid{grid-template-columns:repeat(2,1fr);}}
+</style>
+</head>
+<body>
+
+<div style="position:sticky;top:0;z-index:100;">
+<nav class="nav">
+  <div class="nav-brand"><span>🦺</span><span class="title">Admin Dashboard</span><span class="badge">HSE</span></div>
+  <div style="position:relative;">
+    <button class="menu-btn" id="menuBtn">⋮</button>
+    <div id="navMenu" class="nav-menu hidden">
+      <button class="nav-menu-item active" onclick="showPage('dashboard')">📊 Dashboard</button>
+      <button class="nav-menu-item" onclick="showPage('equipment')">🏗️ Equipment Docs</button>
+      <button class="nav-menu-item" onclick="showPage('inspection')">🔍 Inspection / TPI</button>
+      <div class="nav-menu-divider"></div>
+      <button class="nav-menu-item" onclick="showPage('reports')">📈 Reports</button>
+      <button class="nav-menu-item" onclick="showPage('settings')">⚙️ Settings / Config</button>
+    </div>
+  </div>
+</nav>
+<div id="fbStatus">⏳ Firebase se connect ho raha hai...</div>
+</div>
+
+<div id="toast"></div>
+
+<!-- ══════════ FIREBASE CONFIG BOX (shown when not configured) ══════════ -->
+<div id="configBox" class="config-box" style="display:none;">
+  <h3>⚙️ Firebase Config Setup Karein</h3>
+  <p style="margin-bottom:10px;color:#78350f;">Apna Firebase Project ID aur Web API Key yahan daalo. Yeh Firebase Console → Project Settings mein milega.</p>
+  <input type="text" id="cfgProjectId" placeholder="Project ID (e.g. my-project-12345)">
+  <input type="text" id="cfgApiKey" placeholder="Web API Key (e.g. AIzaSy...)">
+  <button onclick="saveConfig()">💾 Config Save Karein</button>
+</div>
+
+<!-- ══════════ DASHBOARD ══════════ -->
+<div class="page active" id="page-dashboard">
+
+  <div class="stats-grid" style="grid-template-columns:repeat(2,1fr);">
+    <div class="stat-card"><div class="stat-val" id="statTotal">—</div><div class="stat-label">Total Induction Records</div></div>
+    <div class="stat-card green"><div class="stat-val" id="statToday">—</div><div class="stat-label">Aaj Ki Induction</div></div>
+    <div class="stat-card amber"><div class="stat-val" id="statMonth">—</div><div class="stat-label">Is Mahine Ki Induction</div></div>
+    <div class="stat-card red"><div class="stat-val" id="statContractors">—</div><div class="stat-label">Active Contractors</div></div>
+    <div class="stat-card purple"><div class="stat-val" id="statEquipment">—</div><div class="stat-label">Total Equipment</div></div>
+  </div>
+
+  <!-- EXPIRY ALERTS -->
+  <div class="card" id="expiryAlertCard">
+    <div class="card-header" style="background:#92400e;"><h2>⚠️ Document Expiry Alerts (30 Din)</h2></div>
+    <div class="card-body"><div id="expiryAlertList"><div class="empty"><div class="icon">⏳</div><p>Loading...</p></div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><h2>🏗️ Contractor-wise Count (All Time)</h2></div>
+    <div class="card-body"><div id="contractorGrid" class="report-grid"><div class="empty"><div class="icon">⏳</div><p>Loading...</p></div></div></div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>📋 Sab Induction Records</h2>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;">
+        <button class="btn btn-light btn-sm" onclick="exportCSV()">📥 CSV</button>
+        <button class="btn btn-light btn-sm" onclick="loadAll()">🔄</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="filter-bar">
+        <input type="text" id="searchInput" placeholder="🔍 Naam, Contractor, Mobile, ID..." oninput="renderTable()">
+        <select id="filterContractor" onchange="renderTable()"><option value="">Sab Contractors</option></select>
+        <select id="filterDate" onchange="renderTable()"><option value="">Sab Dates</option></select>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Date</th><th>Time</th><th>Contractor</th><th>Naam</th><th>Designation</th><th>Mobile</th><th>ID/Aadhaar</th><th>Medical</th><th>Actions</th></tr></thead>
+          <tbody id="recordsBody"><tr><td colspan="10"><div class="empty"><div class="icon">⏳</div><p>Loading...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ EQUIPMENT ══════════ -->
+<div class="page" id="page-equipment">
+  <div class="card">
+    <div class="card-header"><h2>🏗️ Equipment / Crane Document Add Karein</h2></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="field">
+          <label>Contractor Name *</label>
+          <select id="eqContractor" onchange="chk('eqOtherContractorDiv',this.value==='Other')">
+            <option value="">-- Select --</option><option>TCC</option><option>HAPBCO</option><option>AYOKI FABRICON</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field hidden" id="eqOtherContractorDiv">
+          <label>Other Contractor *</label>
+          <input type="text" id="eqOtherContractor" placeholder="Contractor ka naam">
+        </div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Equipment Naam / Type *</label><input type="text" id="eqName" placeholder="e.g. Crane 50T, JCB"></div>
+        <div class="field"><label>Registration No.</label><input type="text" id="eqRegNo" placeholder="e.g. HR-55-AB-1234"></div>
+      </div>
+      <hr class="divider">
+      <p style="font-size:13px;font-weight:600;color:var(--navy);margin-bottom:10px;">📄 Document Status</p>
+
+      <div class="doc-block">
+        <p style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;">TPI</p>
+        <div class="row">
+          <div class="field"><label>Status *</label><select id="eqTPIStatus" onchange="toggleDoc('TPI')"><option value="Available">✅ Available</option><option value="Not Available">❌ Not Available</option></select></div>
+          <div class="field" id="eqTPIExpiryDiv"><label>Expiry Date</label><input type="date" id="eqTPIExpiry"></div>
+          <div class="field hidden" id="eqTPIReasonDiv"><label>Reason</label><input type="text" id="eqTPIReason" placeholder="e.g. Document submit nahi kiya"></div>
+        </div>
+      </div>
+      <div class="doc-block">
+        <p style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;">RC</p>
+        <div class="row">
+          <div class="field"><label>Status *</label><select id="eqRCStatus" onchange="toggleDoc('RC')"><option value="Available">✅ Available</option><option value="Not Available">❌ Not Available</option></select></div>
+          <div class="field" id="eqRCExpiryDiv"><label>Expiry Date</label><input type="date" id="eqRCExpiry"></div>
+          <div class="field hidden" id="eqRCReasonDiv"><label>Reason</label><input type="text" id="eqRCReason" placeholder="e.g. Document submit nahi kiya"></div>
+        </div>
+      </div>
+      <div class="doc-block">
+        <p style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;">Insurance</p>
+        <div class="row">
+          <div class="field"><label>Status *</label><select id="eqInsuranceStatus" onchange="toggleDoc('Insurance')"><option value="Available">✅ Available</option><option value="Not Available">❌ Not Available</option></select></div>
+          <div class="field" id="eqInsuranceExpiryDiv"><label>Expiry Date</label><input type="date" id="eqInsuranceExpiry"></div>
+          <div class="field hidden" id="eqInsuranceReasonDiv"><label>Reason</label><input type="text" id="eqInsuranceReason"></div>
+        </div>
+      </div>
+      <div class="doc-block">
+        <p style="font-size:12px;font-weight:700;color:var(--navy);margin-bottom:8px;">PUC</p>
+        <div class="row">
+          <div class="field"><label>Status *</label><select id="eqPUCStatus" onchange="toggleDoc('PUC')"><option value="Available">✅ Available</option><option value="Not Available">❌ Not Available</option></select></div>
+          <div class="field" id="eqPUCExpiryDiv"><label>Expiry Date</label><input type="date" id="eqPUCExpiry"></div>
+          <div class="field hidden" id="eqPUCReasonDiv"><label>Reason</label><input type="text" id="eqPUCReason"></div>
+        </div>
+      </div>
+      <hr class="divider">
+      <div class="row">
+        <div class="field"><label>Operator Naam</label><input type="text" id="eqOperator" placeholder="Operator ka naam"></div>
+        <div class="field"><label>Remarks</label><input type="text" id="eqRemarks" placeholder="Koi note"></div>
+      </div>
+      <button class="btn btn-primary" id="addEqBtn" onclick="addEquipment()">➕ Equipment Add Karein</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>📋 Equipment Records</h2><button class="btn btn-light btn-sm" onclick="loadEquipment()">🔄</button></div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Contractor</th><th>Equipment</th><th>Reg No.</th><th>TPI</th><th>RC</th><th>Insurance</th><th>PUC</th><th>Operator</th><th>Actions</th></tr></thead>
+          <tbody id="equipmentBody"><tr><td colspan="10"><div class="empty"><div class="icon">📂</div><p>Loading...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ INSPECTION ══════════ -->
+<div class="page" id="page-inspection">
+  <div class="card">
+    <div class="card-header"><h2>🔍 Inspection / TPI Observation Add Karein</h2></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="field"><label>Contractor *</label>
+          <select id="inspContractor" onchange="chk('inspOtherContractorDiv',this.value==='Other')">
+            <option value="">-- Select --</option><option>TCC</option><option>HAPBCO</option><option>AYOKI FABRICON</option><option>Other</option>
+          </select>
+        </div>
+        <div class="field hidden" id="inspOtherContractorDiv"><label>Other Contractor *</label><input type="text" id="inspOtherContractor"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Equipment Naam *</label><input type="text" id="inspEquipment" placeholder="e.g. Crane 50T"></div>
+        <div class="field"><label>Registration No.</label><input type="text" id="inspRegNo" placeholder="e.g. HR-55-AB-1234"></div>
+      </div>
+      <div class="row">
+        <div class="field"><label>Inspection Hua? *</label>
+          <select id="inspDone">
+            <option value="Yes">✅ Yes</option><option value="No">❌ No</option>
+          </select>
+        </div>
+        <div class="field"><label>Inspection Date</label><input type="date" id="inspDate"></div>
+      </div>
+      <div class="field"><label>Observation / Findings *</label><textarea id="inspObservation" placeholder="e.g. Wire rope wear and tear, replacement needed"></textarea></div>
+      <div class="row">
+        <div class="field"><label>Status</label>
+          <select id="inspStatus">
+            <option value="Open">🔴 Open</option>
+            <option value="Closed">🟢 Closed</option>
+            <option value="In Progress">🟡 In Progress</option>
+          </select>
+        </div>
+        <div class="field"><label>Remarks</label><input type="text" id="inspRemarks" placeholder="Additional notes"></div>
+      </div>
+      <button class="btn btn-primary" onclick="addInspection()">➕ Inspection Add Karein</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-header"><h2>📋 Inspection Records</h2><button class="btn btn-light btn-sm" onclick="loadInspections()">🔄</button></div>
+    <div class="card-body">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Date</th><th>Contractor</th><th>Equipment</th><th>Reg No.</th><th>Inspection</th><th>Observation</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="inspectionBody"><tr><td colspan="9"><div class="empty"><div class="icon">📂</div><p>Loading...</p></div></td></tr></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ REPORTS ══════════ -->
+<div class="page" id="page-reports">
+  <div class="card">
+    <div class="card-header"><h2>📈 Contractor-wise Summary</h2></div>
+    <div class="card-body"><div id="reportGrid" class="report-grid"><div class="empty"><p>Loading...</p></div></div></div>
+  </div>
+</div>
+
+<!-- ══════════ SETTINGS ══════════ -->
+<div class="page" id="page-settings">
+  <div class="card">
+    <div class="card-header"><h2>⚙️ Firebase Config</h2></div>
+    <div class="card-body">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Firebase Console → Project Settings → Web App → Config mein se yeh values copy karein.</p>
+      <div class="field"><label>Project ID *</label><input type="text" id="settProjectId" placeholder="e.g. safety-induction-abc123"></div>
+      <div class="field"><label>Web API Key *</label><input type="text" id="settApiKey" placeholder="e.g. AIzaSyXXXXXXXXXXXX"></div>
+      <button class="btn btn-primary" style="width:auto;" onclick="saveSettingsConfig()">💾 Save & Connect</button>
+      <div id="settStatus" style="margin-top:12px;font-size:13px;"></div>
+      <hr class="divider">
+      <p style="font-size:12px;color:var(--muted);">
+        ⚠️ <b>Firestore Rules</b> mein bhi allow karna hoga:<br>
+        <code style="background:#f1f5f9;padding:4px 8px;border-radius:6px;font-size:12px;">
+          allow read, write: if true;
+        </code>
+        <br>Ya phir authentication add karein production mein.
+      </p>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ FIRESTORE REST API ══════════ -->
+<script>
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+// Yahan apna PROJECT_ID aur API_KEY daalo
+// Ya Settings page se save karo — localStorage mein store hoga
+let PROJECT_ID = localStorage.getItem('fb_project_id') || '';
+let API_KEY    = localStorage.getItem('fb_api_key')    || '';
+
+function getBaseUrl(){
+  return `https://firestore.googleapis.com/v1/projects/${PROJECT_ID}/databases/(default)/documents`;
+}
+function getApiSuffix(){
+  return API_KEY ? `?key=${API_KEY}` : '';
+}
+
+function toFirestoreFields(obj){
+  const fields = {};
+  for(const [k,v] of Object.entries(obj)){
+    if(v === null || v === undefined) fields[k]={stringValue:''};
+    else fields[k]={stringValue:String(v)};
+  }
+  return fields;
+}
+function fromFirestoreDoc(doc){
+  const out={};
+  out.__id = doc.name ? doc.name.split('/').pop() : '';
+  if(!doc.fields) return out;
+  for(const [k,v] of Object.entries(doc.fields)){
+    out[k] = v.stringValue ?? v.integerValue ?? v.booleanValue ?? '';
+  }
+  return out;
+}
+
+async function addDocREST(collection, data){
+  const url = `${getBaseUrl()}/${collection}${getApiSuffix()}`;
+  const res = await fetch(url,{
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({fields: toFirestoreFields(data)})
+  });
+  if(!res.ok){
+    const j = await res.json().catch(()=>({}));
+    throw new Error((j.error && j.error.message) || 'Request failed: '+res.status);
+  }
+  return res.json();
+}
+window._addDocREST = addDocREST;
+
+async function getDocREST(collection, pageSize=500){
+  const url = `${getBaseUrl()}/${collection}?pageSize=${pageSize}${API_KEY ? '&key='+API_KEY : ''}`;
+  const res = await fetch(url);
+  if(!res.ok){
+    const j = await res.json().catch(()=>({}));
+    throw new Error((j.error && j.error.message) || 'Fetch failed: '+res.status);
+  }
+  const j = await res.json();
+  return (j.documents || []).map(fromFirestoreDoc);
+}
+
+async function deleteDocREST(collection, docId){
+  const url = `${getBaseUrl()}/${collection}/${docId}${getApiSuffix()}`;
+  const res = await fetch(url,{method:'DELETE'});
+  if(!res.ok){
+    const j = await res.json().catch(()=>({}));
+    throw new Error((j.error && j.error.message) || 'Delete failed: '+res.status);
+  }
+  return true;
+}
+
+// ─── CONNECTION TEST ──────────────────────────────────────────────────────────
+async function testConnection(){
+  const el = document.getElementById('fbStatus');
+  const configBox = document.getElementById('configBox');
+
+  if(!PROJECT_ID || !API_KEY){
+    el.textContent = '⚠️ Firebase config nahi mili — Settings page mein Project ID aur API Key daalo';
+    el.style.background='#fef3c7'; el.style.color='#92400e';
+    configBox.style.display='block';
+    // Pre-fill settings fields
+    document.getElementById('settProjectId').value = PROJECT_ID;
+    document.getElementById('settApiKey').value = API_KEY;
+    return;
+  }
+
+  el.textContent = '⏳ Firebase se connect ho raha hai...';
+  el.style.background='#fef3c7'; el.style.color='#92400e';
+
+  try{
+    const url = `${getBaseUrl()}/inductions?pageSize=1${API_KEY ? '&key='+API_KEY : ''}`;
+    const res = await fetch(url);
+    if(res.ok){
+      el.textContent = '✅ Firebase Connected — Dashboard ready!';
+      el.style.background='#d1fae5'; el.style.color='#065f46';
+      setTimeout(()=>{ el.style.display='none'; }, 3000);
+      configBox.style.display='none';
+      loadAll();
+    } else {
+      const j = await res.json().catch(()=>({}));
+      const msg = (j.error && j.error.message) || res.statusText;
+      el.textContent = '❌ Firebase Error: '+msg+' | Settings mein config check karein';
+      el.style.background='#fee2e2'; el.style.color='#991b1b';
+      configBox.style.display='block';
+    }
+  } catch(err){
+    el.textContent = '❌ Network Error: '+err.message;
+    el.style.background='#fee2e2'; el.style.color='#991b1b';
+    configBox.style.display='block';
+  }
+}
+
+function saveConfig(){
+  const pid = document.getElementById('cfgProjectId').value.trim();
+  const key = document.getElementById('cfgApiKey').value.trim();
+  if(!pid || !key){ alert('Project ID aur API Key dono zaroori hain!'); return; }
+  PROJECT_ID = pid; API_KEY = key;
+  localStorage.setItem('fb_project_id', pid);
+  localStorage.setItem('fb_api_key', key);
+  document.getElementById('configBox').style.display='none';
+  testConnection();
+}
+
+function saveSettingsConfig(){
+  const pid = document.getElementById('settProjectId').value.trim();
+  const key = document.getElementById('settApiKey').value.trim();
+  if(!pid || !key){ showToast('Project ID aur API Key zaroori hain','error'); return; }
+  PROJECT_ID = pid; API_KEY = key;
+  localStorage.setItem('fb_project_id', pid);
+  localStorage.setItem('fb_api_key', key);
+  document.getElementById('settStatus').innerHTML = '<span style="color:var(--green)">✅ Config save ho gaya! Connect ho raha hai...</span>';
+  testConnection();
+}
+</script>
+
+<!-- ══════════ APP LOGIC ══════════ -->
+<script>
+let allRecords = [];
+let allEquipment = [];
+let allInspections = [];
+
+// ─── NAV ─────────────────────────────────────────────────────────────────────
+document.getElementById('menuBtn').addEventListener('click', e=>{
+  e.stopPropagation();
+  document.getElementById('navMenu').classList.toggle('hidden');
+});
+document.addEventListener('click', ()=> document.getElementById('navMenu').classList.add('hidden'));
+
+function showPage(name){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById('page-'+name).classList.add('active');
+  document.querySelectorAll('.nav-menu-item').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.nav-menu-item').forEach(b=>{ if(b.textContent.toLowerCase().includes(name)) b.classList.add('active'); });
+  document.getElementById('navMenu').classList.add('hidden');
+  if(name==='equipment') loadEquipment();
+  if(name==='inspection') loadInspections();
+  if(name==='reports') buildReports();
+  if(name==='settings'){
+    document.getElementById('settProjectId').value = PROJECT_ID;
+    document.getElementById('settApiKey').value = API_KEY;
+  }
+}
+
+// ─── LOAD ALL ─────────────────────────────────────────────────────────────────
+async function loadAll(){
+  try{
+    allRecords = await getDocREST('inductions');
+    updateStats();
+    populateFilters();
+    renderTable();
+    loadEquipmentForExpiry();
+    buildContractorGrid();
+  } catch(err){
+    document.getElementById('recordsBody').innerHTML =
+      `<tr><td colspan="10"><div class="empty"><div class="icon">❌</div><p>Error: ${err.message}</p></div></td></tr>`;
+    showToast('Load error: '+err.message, 'error');
+  }
+}
+
+function updateStats(){
+  const today = new Date().toISOString().split('T')[0];
+  const month = today.slice(0,7);
+  document.getElementById('statTotal').textContent = allRecords.length;
+  document.getElementById('statToday').textContent = allRecords.filter(r=>r.date===today).length;
+  document.getElementById('statMonth').textContent = allRecords.filter(r=>(r.date||'').startsWith(month)).length;
+  const contractors = new Set(allRecords.map(r=>r.contractor).filter(Boolean));
+  document.getElementById('statContractors').textContent = contractors.size;
+}
+
+async function loadEquipmentForExpiry(){
+  try{
+    allEquipment = await getDocREST('equipment');
+    document.getElementById('statEquipment').textContent = allEquipment.length;
+    buildExpiryAlerts();
+  } catch(e){ /* silent */ }
+}
+
+function buildExpiryAlerts(){
+  const container = document.getElementById('expiryAlertList');
+  const today = new Date();
+  const soon = new Date(); soon.setDate(soon.getDate()+30);
+  const alerts = [];
+
+  allEquipment.forEach(eq=>{
+    ['TPI','RC','Insurance','PUC'].forEach(doc=>{
+      const expKey = 'eq'+doc+'Expiry'; // stored as eqTPIExpiry etc
+      const exp = eq[doc.toLowerCase()+'Expiry'] || eq['eq'+doc+'Expiry'] || '';
+      if(!exp) return;
+      const d = new Date(exp);
+      if(d <= soon){
+        alerts.push({
+          eq: eq.name || eq.eqName || '(Equipment)',
+          contractor: eq.contractor || '',
+          doc, exp,
+          expired: d < today
+        });
+      }
+    });
+  });
+
+  if(!alerts.length){
+    container.innerHTML = '<div class="empty"><div class="icon">✅</div><p>Koi document expire nahi ho raha 30 din mein</p></div>';
+    return;
+  }
+
+  container.innerHTML = alerts.map(a=>`
+    <div class="alert-item ${a.expired?'expired':''}">
+      <div class="alert-info">
+        <div class="alert-title">🏗️ ${a.eq} — ${a.doc}</div>
+        <div class="alert-sub">Contractor: ${a.contractor} | Expiry: ${a.exp}</div>
+      </div>
+      <span class="alert-badge ${a.expired?'expired':'soon'}">${a.expired?'❌ Expired':'⚠️ Expiring Soon'}</span>
+    </div>`).join('');
+}
+
+function buildContractorGrid(){
+  const counts={};
+  allRecords.forEach(r=>{ if(r.contractor) counts[r.contractor]=(counts[r.contractor]||0)+1; });
+  const el = document.getElementById('contractorGrid');
+  if(!Object.keys(counts).length){
+    el.innerHTML='<div class="empty"><p>Koi record nahi</p></div>'; return;
+  }
+  el.innerHTML = Object.entries(counts).map(([c,n])=>`
+    <div class="report-item"><div class="name">${c}</div><div class="count">${n}</div><div class="sub">Total Workers</div></div>
+  `).join('');
+}
+
+function populateFilters(){
+  const contractors=[...new Set(allRecords.map(r=>r.contractor).filter(Boolean))];
+  const dates=[...new Set(allRecords.map(r=>r.date).filter(Boolean))].sort().reverse();
+  const fc=document.getElementById('filterContractor');
+  const fd=document.getElementById('filterDate');
+  fc.innerHTML='<option value="">Sab Contractors</option>'+contractors.map(c=>`<option>${c}</option>`).join('');
+  fd.innerHTML='<option value="">Sab Dates</option>'+dates.map(d=>`<option>${d}</option>`).join('');
+}
+
+function renderTable(){
+  const search=(document.getElementById('searchInput').value||'').toLowerCase();
+  const fc=document.getElementById('filterContractor').value;
+  const fd=document.getElementById('filterDate').value;
+  let rows=allRecords.filter(r=>{
+    if(fc && r.contractor!==fc) return false;
+    if(fd && r.date!==fd) return false;
+    if(search){
+      const hay=(r.name+r.contractor+r.mobile+r.empId+r.designation).toLowerCase();
+      if(!hay.includes(search)) return false;
+    }
+    return true;
+  });
+  if(!rows.length){
+    document.getElementById('recordsBody').innerHTML='<tr><td colspan="10"><div class="empty"><div class="icon">🔍</div><p>Koi record nahi mila</p></div></td></tr>';
+    return;
+  }
+  document.getElementById('recordsBody').innerHTML=rows.map((r,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.date||''}</td>
+      <td>${r.time||''}</td>
+      <td><span class="pill pill-blue">${r.contractor||''}</span></td>
+      <td><b>${r.name||''}</b></td>
+      <td>${r.designation||''}</td>
+      <td>${r.mobile||''}</td>
+      <td>${r.empId||''}</td>
+      <td><span class="pill ${r.medicallyFit==='Yes'?'pill-yes':'pill-no'}">${r.medicallyFit||''}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteRecord('${r.__id}')">🗑️</button></td>
+    </tr>`).join('');
+}
+
+async function deleteRecord(id){
+  if(!confirm('Yeh record delete karna chahte ho?')) return;
+  try{
+    await deleteDocREST('inductions', id);
+    showToast('Record delete ho gaya','success');
+    loadAll();
+  } catch(e){ showToast('Delete error: '+e.message,'error'); }
+}
+
+function exportCSV(){
+  if(!allRecords.length){ showToast('Koi record nahi','error'); return; }
+  const headers=['Date','Time','Contractor','Name','Designation','Mobile','ID','InductionBefore','RulesUnderstood','MedicallyFit'];
+  const rows=allRecords.map(r=>[r.date,r.time,r.contractor,r.name,r.designation,r.mobile,r.empId,r.inductionBefore,r.rulesUnderstood,r.medicallyFit].map(v=>`"${v||''}"`).join(','));
+  const csv=headers.join(',')+'\n'+rows.join('\n');
+  const a=document.createElement('a');
+  a.href='data:text/csv;charset=utf-8,'+encodeURIComponent(csv);
+  a.download='induction_records.csv';
+  a.click();
+}
+
+// ─── EQUIPMENT ───────────────────────────────────────────────────────────────
+function toggleDoc(doc){
+  const st=document.getElementById('eq'+doc+'Status').value;
+  document.getElementById('eq'+doc+'ExpiryDiv').classList.toggle('hidden', st!=='Available');
+  document.getElementById('eq'+doc+'ReasonDiv').classList.toggle('hidden', st==='Available');
+}
+function chk(id, show){ document.getElementById(id).classList.toggle('hidden',!show); }
+
+async function addEquipment(){
+  const cSel=document.getElementById('eqContractor').value;
+  const cOth=document.getElementById('eqOtherContractor').value.trim();
+  const contractor = cSel==='Other'?cOth:cSel;
+  const name=document.getElementById('eqName').value.trim();
+  if(!contractor||!name){ showToast('Contractor aur Equipment naam zaroori hai','error'); return; }
+  const data={
+    contractor, name,
+    regNo: document.getElementById('eqRegNo').value.trim(),
+    tpiStatus: document.getElementById('eqTPIStatus').value,
+    tpiExpiry: document.getElementById('eqTPIExpiry').value,
+    tpiReason: document.getElementById('eqTPIReason').value.trim(),
+    rcStatus: document.getElementById('eqRCStatus').value,
+    rcExpiry: document.getElementById('eqRCExpiry').value,
+    rcReason: document.getElementById('eqRCReason').value.trim(),
+    insuranceStatus: document.getElementById('eqInsuranceStatus').value,
+    insuranceExpiry: document.getElementById('eqInsuranceExpiry').value,
+    insuranceReason: document.getElementById('eqInsuranceReason').value.trim(),
+    pucStatus: document.getElementById('eqPUCStatus').value,
+    pucExpiry: document.getElementById('eqPUCExpiry').value,
+    pucReason: document.getElementById('eqPUCReason').value.trim(),
+    operator: document.getElementById('eqOperator').value.trim(),
+    remarks: document.getElementById('eqRemarks').value.trim(),
+    addedAt: new Date().toISOString()
+  };
+  const btn=document.getElementById('addEqBtn');
+  btn.innerHTML='<span class="spinner"></span> Saving...'; btn.disabled=true;
+  try{
+    await addDocREST('equipment', data);
+    showToast('Equipment add ho gaya!','success');
+    loadEquipment();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+  finally{ btn.innerHTML='➕ Equipment Add Karein'; btn.disabled=false; }
+}
+
+async function loadEquipment(){
+  try{
+    allEquipment = await getDocREST('equipment');
+    document.getElementById('statEquipment').textContent = allEquipment.length;
+    renderEquipmentTable();
+    buildExpiryAlerts();
+  } catch(e){
+    document.getElementById('equipmentBody').innerHTML=`<tr><td colspan="10"><div class="empty"><p>Error: ${e.message}</p></div></td></tr>`;
+  }
+}
+
+function docPill(status, expiry){
+  const ok = status==='Available';
+  let label = ok ? '✅' : '❌';
+  if(ok && expiry){
+    const d=new Date(expiry); const t=new Date();
+    const diff=Math.ceil((d-t)/(1000*60*60*24));
+    if(diff<0) label='❌ Exp';
+    else if(diff<=30) label=`⚠️ ${diff}d`;
+    else label=`✅ ${expiry}`;
+  }
+  return `<span class="pill ${ok?'pill-yes':'pill-no'}" style="font-size:10px;">${label}</span>`;
+}
+
+function renderEquipmentTable(){
+  const tbody=document.getElementById('equipmentBody');
+  if(!allEquipment.length){ tbody.innerHTML='<tr><td colspan="10"><div class="empty"><div class="icon">📂</div><p>Koi equipment nahi</p></div></td></tr>'; return; }
+  tbody.innerHTML=allEquipment.map((e,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td><span class="pill pill-blue">${e.contractor||''}</span></td>
+      <td><b>${e.name||''}</b></td>
+      <td>${e.regNo||'—'}</td>
+      <td>${docPill(e.tpiStatus,e.tpiExpiry)}</td>
+      <td>${docPill(e.rcStatus,e.rcExpiry)}</td>
+      <td>${docPill(e.insuranceStatus,e.insuranceExpiry)}</td>
+      <td>${docPill(e.pucStatus,e.pucExpiry)}</td>
+      <td>${e.operator||'—'}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteEquipment('${e.__id}')">🗑️</button></td>
+    </tr>`).join('');
+}
+
+async function deleteEquipment(id){
+  if(!confirm('Equipment delete karna chahte ho?')) return;
+  try{ await deleteDocREST('equipment',id); showToast('Deleted','success'); loadEquipment(); }
+  catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ─── INSPECTION ───────────────────────────────────────────────────────────────
+async function addInspection(){
+  const cSel=document.getElementById('inspContractor').value;
+  const cOth=document.getElementById('inspOtherContractor').value.trim();
+  const contractor=cSel==='Other'?cOth:cSel;
+  const equipment=document.getElementById('inspEquipment').value.trim();
+  const observation=document.getElementById('inspObservation').value.trim();
+  if(!contractor||!equipment||!observation){ showToast('Contractor, Equipment aur Observation zaroori hai','error'); return; }
+  const data={
+    contractor, equipment,
+    regNo: document.getElementById('inspRegNo').value.trim(),
+    done: document.getElementById('inspDone').value,
+    date: document.getElementById('inspDate').value,
+    observation,
+    status: document.getElementById('inspStatus').value,
+    remarks: document.getElementById('inspRemarks').value.trim(),
+    addedAt: new Date().toISOString()
+  };
+  try{
+    await addDocREST('inspections', data);
+    showToast('Inspection add ho gaya!','success');
+    loadInspections();
+  } catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+async function loadInspections(){
+  try{
+    allInspections = await getDocREST('inspections');
+    renderInspectionTable();
+  } catch(e){
+    document.getElementById('inspectionBody').innerHTML=`<tr><td colspan="9"><div class="empty"><p>Error: ${e.message}</p></div></td></tr>`;
+  }
+}
+
+function renderInspectionTable(){
+  const tbody=document.getElementById('inspectionBody');
+  if(!allInspections.length){ tbody.innerHTML='<tr><td colspan="9"><div class="empty"><div class="icon">📂</div><p>Koi inspection nahi</p></div></td></tr>'; return; }
+  tbody.innerHTML=allInspections.map((r,i)=>`
+    <tr>
+      <td>${i+1}</td>
+      <td>${r.date||r.addedAt?.split('T')[0]||''}</td>
+      <td><span class="pill pill-blue">${r.contractor||''}</span></td>
+      <td><b>${r.equipment||''}</b></td>
+      <td>${r.regNo||'—'}</td>
+      <td><span class="pill ${r.done==='Yes'?'pill-yes':'pill-no'}">${r.done||''}</span></td>
+      <td style="max-width:200px;white-space:normal;">${r.observation||''}</td>
+      <td><span class="pill ${r.status==='Closed'?'pill-yes':r.status==='In Progress'?'pill-amber':'pill-no'}">${r.status||''}</span></td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteInspection('${r.__id}')">🗑️</button></td>
+    </tr>`).join('');
+}
+
+async function deleteInspection(id){
+  if(!confirm('Delete karna chahte ho?')) return;
+  try{ await deleteDocREST('inspections',id); showToast('Deleted','success'); loadInspections(); }
+  catch(e){ showToast('Error: '+e.message,'error'); }
+}
+
+// ─── REPORTS ─────────────────────────────────────────────────────────────────
+function buildReports(){
+  const counts={};
+  allRecords.forEach(r=>{ if(r.contractor) counts[r.contractor]=(counts[r.contractor]||0)+1; });
+  const el=document.getElementById('reportGrid');
+  if(!Object.keys(counts).length){ el.innerHTML='<div class="empty"><p>Koi data nahi</p></div>'; return; }
+  const total=allRecords.length;
+  el.innerHTML=Object.entries(counts).map(([c,n])=>`
+    <div class="report-item"><div class="name">${c}</div><div class="count">${n}</div><div class="sub">${Math.round(n/total*100)}% of total</div></div>
+  `).join('')+`<div style="grid-column:1/-1;background:linear-gradient(135deg,var(--navy),var(--blue));color:white;border-radius:10px;padding:14px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;font-weight:600;">Total Workers Inducted</span><span style="font-size:26px;font-weight:700;font-family:'Space Grotesk',sans-serif;">${total}</span></div>`;
+}
+
+// ─── TOAST ───────────────────────────────────────────────────────────────────
+function showToast(msg, type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.className='show '+(type||'');
+  clearTimeout(window._toastTimer);
+  window._toastTimer=setTimeout(()=>t.className='',3000);
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+testConnection();
+</script>
+</body>
+</html>
